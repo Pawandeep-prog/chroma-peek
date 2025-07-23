@@ -18,7 +18,27 @@ class ChromaPeek:
     def get_collection_data(self, collection_name, dataframe=False):
         data = self.client.get_collection(name=collection_name).get()
         if dataframe:
-            return pd.DataFrame(data)
+            # Handle different array lengths by normalizing the data
+            normalized_data = {}
+            max_length = 0
+            
+            # Find the maximum length among all arrays
+            for key, value in data.items():
+                if value is not None and isinstance(value, list):
+                    max_length = max(max_length, len(value))
+            
+            # Normalize all arrays to the same length
+            for key, value in data.items():
+                if value is None:
+                    normalized_data[key] = [None] * max_length
+                elif isinstance(value, list):
+                    # Pad shorter lists with None values
+                    padded_list = value + [None] * (max_length - len(value))
+                    normalized_data[key] = padded_list
+                else:
+                    normalized_data[key] = [value] * max_length
+            
+            return pd.DataFrame(normalized_data)
         return data
     
     ## function to query the selected collection
@@ -34,5 +54,25 @@ class ChromaPeek:
             else:
                 out[key] = value
         if dataframe:
-            return pd.DataFrame(out)
+            # Apply the same normalization logic for query results
+            normalized_data = {}
+            max_length = 0
+            
+            # Find the maximum length among all arrays
+            for key, value in out.items():
+                if value is not None and isinstance(value, list):
+                    max_length = max(max_length, len(value))
+            
+            # Normalize all arrays to the same length
+            for key, value in out.items():
+                if value is None:
+                    normalized_data[key] = [None] * max_length
+                elif isinstance(value, list):
+                    # Pad shorter lists with None values
+                    padded_list = value + [None] * (max_length - len(value))
+                    normalized_data[key] = padded_list
+                else:
+                    normalized_data[key] = [value] * max_length
+            
+            return pd.DataFrame(normalized_data)
         return out
